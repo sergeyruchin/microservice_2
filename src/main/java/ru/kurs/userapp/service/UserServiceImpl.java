@@ -15,6 +15,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -94,6 +95,9 @@ public class UserServiceImpl implements UserService {
         userRepository.setDeleted(id);
     }
 
+
+//    List<UserDTO> maps = new ArrayList<>();
+
     @Override
     public UserDTO getUserByLoginAndPassword(String login, String password) {
         var hashPassword = userMapper.hashPassword(password);
@@ -106,11 +110,18 @@ public class UserServiceImpl implements UserService {
         }, new RowMapper<UserDTO>() {
             @Override
             public UserDTO mapRow(ResultSet rs, int rowNum) throws SQLException {
-                UserDTO userDTO = new UserDTO();
-//                userDTO.setId(UUID.fromString(rs.getString(2))); //cпойлер: здесь специально допущена ошибка
-                userDTO.setId(rs.getString("id"));
-                userDTO.setName(rs.getString("login"));
-                return userDTO;
+//
+//                for(int index = 0; index < 10_000; index++) {
+
+                    UserDTO userDTO = new UserDTO();
+                    userDTO.setId(UUID.fromString(rs.getString(1))); //cпойлер: здесь специально допущена ошибка userDTO.setId(UUID.fromString(rs.getString(2)));
+//                  userDTO.setId(rs.getString("id"));
+                    userDTO.setName(rs.getString("login"));
+//                  maps.add(userDTO);
+                    return userDTO;
+//                }
+
+//                return null;
             }
         });
         return !CollectionUtils.isEmpty(users) ? users.get(0) : null;

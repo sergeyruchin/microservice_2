@@ -5,3 +5,31 @@ docker run --name userapp_db \
   -p 5433:5432 \
   -d postgres:19
 
+//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==
+
+docker start userapp_db
+
+docker stop userapp_db
+
+//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==
+
+
+Чтобы контейнер автоматически перезапускался
+
+
+docker rm -f userapp_db
+docker run --name userapp_db \
+  -e POSTGRES_USER=admin \
+  -e POSTGRES_PASSWORD=123qwe \
+  -e POSTGRES_DB=userapp \
+  -p 5433:5432 \
+  --restart always \
+  -d postgres:19
+
+
+./visualvm --jdkhome /home/sergey/.jdks/openjdk-25.0.2
+
+
+echo 'visualvm_jdkhome="/home/sergey/.jdks/openjdk-25.0.2"' >> ~/Загрузки/visualvm_222/etc/visualvm.conf
+
+
