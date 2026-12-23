@@ -1,0 +1,7 @@
+docker rm -f userapp_db
+docker run --name userapp_db \
+  -e POSTGRES_USER=admin \
+  -e POSTGRES_PASSWORD=123qwe \
+  -p 5433:5432 \
+  -d postgres:19
+
