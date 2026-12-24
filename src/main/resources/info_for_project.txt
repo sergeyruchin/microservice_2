@@ -406,3 +406,13 @@ bash
 ./release_back.sh 0.0.1       # конкретная версия
 
 Скрипт сам подставит тег в имя образа. Вручную нужно каждый раз менять :latest на :0.0.1 в двух местах (pull и run).
+
+
+sergey@linuxmintdesk1:~$ docker ps
+CONTAINER ID   IMAGE                                            COMMAND                  CREATED         STATUS         PORTS                                                   NAMES
+5266c5bedc16   ghcr.io/sergeyruchin/microservice_2/app:latest   "java -agentlib:jdwp…"   5 minutes ago   Up 5 minutes   5005/tcp, 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp   user-app
+734cc5f58ecc   grafana/grafana:latest                           "/run.sh"                3 hours ago     Up 3 hours     0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp             grafana
+def55293629e   prom/prometheus:latest                           "/bin/prometheus --c…"   3 hours ago     Up 3 hours     0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp             prometheus
+125d415a06b0   postgres:19                                      "docker-entrypoint.s…"   25 hours ago    Up 7 hours     0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp             userapp_db
+sergey@linuxmintdesk1:~$
+

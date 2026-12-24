@@ -101,7 +101,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Timed("service")
+//    @Timed("service")
     public void delete(UUID id) {
         if (id == null) {
             return;
@@ -113,6 +113,7 @@ public class UserServiceImpl implements UserService {
 //    List<UserDTO> maps = new ArrayList<>();
 
     @Override
+    @Timed("service")
     public UserDTO getUserByLoginAndPassword(String login, String password) {
         var hashPassword = userMapper.hashPassword(password);
         var users = jdbcTemplate.query("SELECT id, login FROM users u WHERE u.login=? AND u.password_hash=?", new PreparedStatementSetter() {
