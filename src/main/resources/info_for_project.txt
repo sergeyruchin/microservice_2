@@ -50,4 +50,332 @@ docker network create my_network
 
 docker network connect my_network userapp_db
 
+docker rm -f my-user-app
+
+ghcr.io/sergeyruchin/microservice_2/app:latest
+
+docker pull ghcr.io/sergeyruchin/microservice_2/app:latest
+
+//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==
+
+
+docker run -d --network my_network -p 8080:8080 -p 5005:5005 --name my-user-app -e DATABASE_URL=userapp_db:5432 ghcr.io/microservicekurs/userapp/app:latest
+
+docker logs my-user-app → Started UserappApplication
+
+
+==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//
+
+
+Нет, отдельный хост или виртуальная машина не обязательны. Задание из курса можно полностью выполнить локально на вашем Linux Mint — у вас уже есть Docker, а скрипт release_back.sh по сути просто скачивает образ и запускает контейнер. Разница лишь в том, что «сервером» будет ваш компьютер.
+Почему это сработает локально
+
+Скрипт из курса делает три вещи:
+
+    docker pull — скачивает образ из GHCR
+
+    Останавливает/удаляет старый контейнер user-app
+
+    docker run — запускает новый контейнер с переменными окружения
+
+Всё это не требует удалённого хоста. Docker на вашем Mint-компьютере выполнит те же команды. Единственное отличие — база данных userapp_db должна быть доступна контейнеру user-app.
+Что нужно адаптировать под локальную машину
+
+1. База данных
+
+В курсе PostgreSQL запускается на «сервере» с --network host. У вас userapp_db уже работает в Docker (порт 5433 на хосте). Скрипт release_back.sh использует DATABASE_URL=172.18.0.1:5432 — это IP Docker-моста, который может не совпадать с вашей сетью.
+
+Проще всего: подключить оба контейнера к одной пользовательской сети (my_network) и использовать имя userapp_db как хост.
+
+2. Скрипт release_back.sh для локального запуска
+
+Создайте файл, например ~/release_back.sh:
+bash
+
+#!/bin/bash
+set -euo pipefail
+
+if [ "$#" -ne 1 ]; then
+  echo "Usage: $0 <version>"
+  exit 1
+fi
+
+version="$1"
+image_name="ghcr.io/sergeyruchin/microservice_2/app:${version}"
+container_name="user-app"
+
+echo "Pulling Docker image: ${image_name}"
+docker pull "$image_name"
+
+echo "Checking for running container: ${container_name}"
+container_id=$(docker ps -q -f "name=^/${container_name}$")
+
+if [ -n "${container_id}" ]; then
+  echo "Stopping container: ${container_id}"
+  docker stop "$container_id"
+  docker rm "$container_id"
+fi
+
+echo "Starting new container from image: ${image_name}"
+docker run \
+  --restart always \
+  --name "$container_name" \
+  --network my_network \
+  -p 8080:8080 \
+  -e DATABASE_URL=userapp_db:5432 \
+  -e DATABASE_USERNAME=admin \
+  -e DATABASE_PASSWORD=123qwe \
+  -e DATABASE_NAME=postgres \
+  -d \
+  "$image_name"
+
+echo "Successfully deployed ${container_name} container (version: ${version})"
+
+3. Что изменить по сравнению с курсом
+Параметр в курсе	Локально у вас	Почему
+--network host	--network my_network	Чтобы контейнеры видели друг друга по имени
+DATABASE_URL=172.18.0.1:5432	DATABASE_URL=userapp_db:5432	Имя контейнера БД в общей сети
+DATABASE_USERNAME=ac	admin	Ваш пользователь PostgreSQL
+DATABASE_PASSWORD=2345	123qwe	Ваш пароль
+DATABASE_NAME=ac	postgres	Ваша база (или userapp, если пересоздали)
+-p 8082:8082	-p 8080:8080	Порт приложения в вашем application.yml
+ghcr.io/microservicekurs/...	ghcr.io/sergeyruchin/microservice_2/...	Ваш образ
+
+4. Запуск
+bash
+
+chmod +x ~/release_back.sh
+~/release_back.sh latest
+
+Или с тегом версии, если он есть (например, 0.0.1).
+
+5. Проверка
+bash
+
+docker logs user-app
+
+Ищите Started UserappApplication.
+Важное замечание
+
+В курсе предполагается, что образ ghcr.io/microservicekurs/userapp/app уже опубликован и доступен. У вас свой образ — ghcr.io/sergeyruchin/microservice_2/app. Убедитесь, что он публичный или что вы выполнили docker login ghcr.io перед docker pull.
+
+Если ваш образ ещё не запушен (workflow падал на denied), сначала нужно решить проблему с правами пакета — иначе docker pull в скрипте не найдёт образ.
+Резюме
+Вопрос	Ответ
+Нужен ли отдельный хост/VM?	Нет, можно локально на Mint
+Что меняется в скрипте?	Сеть, DATABASE_URL, учётные данные БД, порт, имя образа
+Что остаётся тем же?	Логика: pull → stop/rm → run
+Что проверить перед запуском?	Образ в GHCR существует и доступен для pull
+
+Задание выполнимо локально. Скрипт из курса — это шаблон, его нужно адаптировать под ваши имена контейнеров, сеть и параметры БД.
+
+
+==//==//==//==//==//==//==//==//==//==//==//==//==//
+
+
+Скрипт отработал успешно — образ скачан, старый контейнер (если был) удалён, новый контейнер user-app запущен.
+Проверьте, что приложение работает
+
+1. Контейнер запущен:
+bash
+
+docker ps --filter name=user-app
+
+2. Логи приложения:
+bash
+
+docker logs user-app
+
+Ищите Started UserappApplication. Если видите ошибку UnknownHostException или Connection refused — приложение не смогло подключиться к базе.
+
+3. Проверьте подключение к БД из контейнера:
+bash
+
+docker exec user-app sh -c "getent hosts userapp_db"
+
+Если вернёт IP — DNS работает.
+Если в логах ошибка подключения к БД
+
+Скрипт использует --network my_network и DATABASE_URL=userapp_db:5432. Убедитесь, что:
+
+    userapp_db подключён к my_network:
+
+bash
+
+docker inspect userapp_db --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{println}}{{end}}'
+
+Если my_network нет — подключите:
+bash
+
+docker network connect my_network userapp_db
+
+    userapp_db запущен:
+
+bash
+
+docker ps --filter name=userapp_db
+
+Проверьте эндпоинты
+bash
+
+curl http://localhost:8080/actuator/health
+
+Ожидаемый ответ: {"status":"UP"}.
+
+Или откройте в браузере: http://localhost:8080/swagger-ui.html.
+Резюме
+Шаг	Статус
+docker pull	✅ Образ скачан
+Остановка/удаление старого контейнера	✅
+Запуск нового контейнера	✅ 37ebfd9e...
+Проверка логов	docker logs user-app
+Проверка health	curl http://localhost:8080/actuator/health
+
+Скрипт отработал. Проверьте логи docker logs user-app — если там Started UserappApplication, задание выполнено.
+
+
+//--//
+
+
+mkdir -p ~/prometheus
+nano ~/prometheus/prometheus.yml
+
+
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "user-app"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["user-app:8080"]
+
+
+docker run -d \
+  --name prometheus \
+  --network my_network \
+  -p 9090:9090 \
+  -v ~/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml \
+  prom/prometheus:latest
+
+docker rm -f prometheus
+docker run -d \
+  --name prometheus \
+  --network my_network \
+  --restart always \
+  -p 9090:9090 \
+  -v ~/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml \
+  prom/prometheus:latest
+
+
+
+  docker ps --filter name=prometheus
+  docker logs prometheus
+
+
+
+docker restart prometheus
+http://localhost:9090/targets
+http://localhost:8080/actuator/prometheus
+
+
+
+//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--//--
+
+
+Что сделать (Docker-вариант)
+
+1. Запустите Grafana в сети my_network с постоянным хранилищем
+
+Официальный образ Grafana использует SQLite для хранения дашбордов и настроек. Без тома данные пропадут при пересоздании контейнера.
+bash
+
+# Создать том для данных Grafana
+docker volume create grafana-storage
+
+# Запустить Grafana в сети my_network
+docker run -d \
+  --name grafana \
+  --network my_network \
+  --restart always \
+  -p 3000:3000 \
+  -v grafana-storage:/var/lib/grafana \
+  grafana/grafana:latest
+
+2. Проверьте, что Grafana запущена
+bash
+
+docker ps --filter name=grafana
+docker logs grafana
+
+3. Откройте веб-интерфейс
+text
+
+http://localhost:3000
+
+Логин: admin, пароль: admin. При первом входе Grafana попросит сменить пароль.
+
+4. Добавьте Prometheus как источник данных
+
+В Grafana:
+
+    Side menu → Connections → Data Sources → Add data source → Prometheus
+
+    Prometheus server URL: http://prometheus:9090
+
+    Важно: prometheus — имя контейнера Prometheus в сети my_network. Не localhost:9090 (это был бы сам контейнер Grafana), а именно prometheus:9090.
+
+5. Проверьте подключение
+
+Нажмите Save & test. Должно появиться «Data source is working».
+Альтернатива: провижининг источника данных (как в курсе Microsoft)
+
+Если хотите, чтобы Prometheus добавлялся автоматически при старте Grafana, создайте файл datasource.yml:
+yaml
+
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+    access: proxy
+    editable: true
+
+И смонтируйте его в контейнер:
+bash
+
+mkdir -p ~/grafana/datasource
+# положите datasource.yml в ~/grafana/datasource/
+
+docker run -d \
+  --name grafana \
+  --network my_network \
+  --restart always \
+  -p 3000:3000 \
+  -v grafana-storage:/var/lib/grafana \
+  -v ~/grafana/datasource:/etc/grafana/provisioning/datasources \
+  grafana/grafana:latest
+
+Сравнение с инструкцией курса
+В курсе (Grafana на хосте)	У вас (Grafana в Docker)
+dpkg -i grafana_*.deb	docker run grafana/grafana
+systemctl start grafana-server	docker start grafana
+systemctl status grafana-server	docker ps --filter name=grafana
+journalctl -u grafana-server	docker logs grafana
+Источник данных: http://localhost:9090	Источник данных: http://prometheus:9090
+Данные в /var/lib/grafana (хост)	Данные в томе grafana-storage
+Резюме
+Шаг	Команда
+Создать том	docker volume create grafana-storage
+Запустить Grafana	docker run -d --name grafana --network my_network --restart always -p 3000:3000 -v grafana-storage:/var/lib/grafana grafana/grafana:latest
+Открыть UI	http://localhost:3000 (admin/admin)
+Добавить Prometheus	URL: http://prometheus:9090
+Проверить	Save & test → «Data source is working»
+
+Systemd-сервис из курса не нужен — Docker управляет контейнером. Главное отличие: в настройках источника данных указывайте http://prometheus:9090, а не localhost:9090.
 
