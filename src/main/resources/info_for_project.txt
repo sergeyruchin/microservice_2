@@ -48,4 +48,6 @@ echo 'visualvm_jdkhome="/home/sergey/.jdks/openjdk-25.0.2"' >> ~/Загрузк�
 
 docker network create my_network
 
+docker network connect my_network userapp_db
+
 
