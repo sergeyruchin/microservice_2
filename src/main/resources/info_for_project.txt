@@ -59,7 +59,16 @@ docker pull ghcr.io/sergeyruchin/microservice_2/app:latest
 //==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==//==
 
 
-docker run -d --network my_network -p 8080:8080 -p 5005:5005 --name my-user-app -e DATABASE_URL=userapp_db:5432 ghcr.io/microservicekurs/userapp/app:latest
+docker run -d --network my_network -p 8080:8080 -p 5005:5005 --name my-user-app -e DATABASE_URL=userapp_db:5432
+ghcr.io/microservicekurs/userapp/app:latest
+
+
+docker rm -f user-app
+docker run -d --network my_network -p 8080:8080 -p 5005:5005 \
+  --name user-app \
+  -e DATABASE_URL=userapp_db:5432 \
+  ghcr.io/sergeyruchin/microservice_2/app:latest
+
 
 docker logs my-user-app → Started UserappApplication
 
